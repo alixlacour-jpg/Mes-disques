@@ -64,6 +64,8 @@ li strong{font-size:1.15rem;font-weight:800}
 dialog{border-radius:24px;padding:20px}
 dialog::backdrop{background:#150a1dbb}
 @media(prefers-reduced-motion:reduce){button{transition:none}}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:10px 14px;min-height:44px;font-weight:600;text-decoration:none;color:inherit}
+.acts .btn{font-size:.85rem;min-height:40px}
 </style>
 </head>
 <body>
@@ -73,6 +75,7 @@ dialog::backdrop{background:#150a1dbb}
 <div class="row" id="tabs"></div>
 <div class="row" id="subs"></div>
 <div class="row"><input id="newsub" maxlength="40" placeholder="Nouvelle sous-catégorie" aria-label="Nouvelle sous-catégorie"><button type="button" id="addsub">Ajouter la sous-catégorie</button></div>
+<div class="row"><select id="svc" aria-label="Écouter avec"><option value="spotify">Écouter avec Spotify</option><option value="ytmusic">Écouter avec YouTube Music</option><option value="youtube">Écouter avec YouTube</option><option value="deezer">Écouter avec Deezer</option><option value="apple">Écouter avec Apple Music</option></select></div>
 <div class="row"><input id="q" type="search" placeholder="Artiste, titre, morceau…" aria-label="Rechercher"></div>
 <div class="row"><select id="genre" aria-label="Genre"></select><input id="min" type="number" placeholder="BPM min"><input id="max" type="number" placeholder="BPM max"></div>
 <div class="row"><button class="main" id="add">Ajouter un disque</button><button id="csv" hidden>Exporter (CSV)</button><button type="button" id="bak">Sauvegarder</button></div><div class="row"><label>Restaurer une sauvegarde<input id="imp" type="file" accept=".json"></label></div>
@@ -128,6 +131,9 @@ $('#addsub').onclick=async()=>{
   if(!subList().includes(name))cats={...cats,[k]:[...(cats[k]||[]),name]};
   $('#newsub').value='';sub=name;await saveCats();render();
 };
+const SVC={spotify:q=>'https://open.spotify.com/search/'+q,ytmusic:q=>'https://music.youtube.com/search?q='+q,youtube:q=>'https://www.youtube.com/results?search_query='+q,deezer:q=>'https://www.deezer.com/search/'+q,apple:q=>'https://music.apple.com/search?term='+q};
+try{const s=localStorage.getItem('service');if(SVC[s])$('#svc').value=s}catch(e){}
+$('#svc').onchange=()=>{try{localStorage.setItem('service',$('#svc').value)}catch(e){}render()};
 function render(){
   renderSubs();
   const n=k=>items.filter(d=>!d.souhait&&k(d)).length;
@@ -151,6 +157,7 @@ function render(){
     if(d.morceaux)info.append(el('small','À jouer : '+d.morceaux));
     if(d.souhait)acts.append(btn('Je l’ai acquis',()=>save({...d,souhait:false})),btn('Modifier',()=>open(d)));
     else acts.append(btn(d.soiree?'Retirer de la soirée':'Copier en soirée',()=>save({...d,soiree:!d.soiree}),d.soiree),btn(d.vente?'Remettre en collection':'Mettre à vendre',()=>save({...d,vente:!d.vente})),btn('Modifier',()=>open(d)));
+    const lis=el('a','Écouter','btn');lis.href=SVC[$('#svc').value](encodeURIComponent([d.artiste,d.titre].filter(Boolean).join(' ')));lis.target='_blank';lis.rel='noopener';acts.prepend(lis);
     const sel=el('select');sel.setAttribute('aria-label','Sous-catégorie');
     sel.append(new Option('Sans sous-catégorie',''),...subList().map(s=>new Option(s,s)));
     sel.value=d[FIELD[view]]||'';sel.onchange=()=>save({...d,[FIELD[view]]:sel.value});
