@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes disques</title>
+<meta name="claude:search" content="Application pour ranger une collection de CD et de vinyles. On ajoute des disques, on cherche par artiste, genre ou BPM, on prépare une sélection de soirée et on suit les disques à vendre. Discothèque, bac à disques, DJ.">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef0f6;--card:#fff;--ink:#17163a;--mute:#5d5c7c;--line:#d3d4e3;--acc:#4a35d6;--on:#fff;--sun:#ffc83d;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121127;--card:#1d1b3a;--ink:#f0efff;--mute:#a9a7cc;--line:#35335c;--acc:#a798ff;--on:#17163a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121127;--card:#1d1b3a;--ink:#f0efff;--mute:#a9a7cc;--line:#35335c;--acc:#a798ff;--on:#17163a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 'Bricolage Grotesque',system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:16px}
+h1{font-size:2.2rem;font-weight:800;margin:8px 0 12px}
+button,input,select{font:inherit;color:inherit;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:44px}
+button{cursor:pointer;font-weight:600}
+button.on,.main{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.row>*{flex:1 1 90px;min-width:0}
+input{width:100%}
+li{list-style:none;display:flex;gap:12px;background:var(--card);border-radius:12px;padding:12px;margin-bottom:8px}
+ul{padding:0}
+#views{position:sticky;top:env(safe-area-inset-top,0px);z-index:11;background:var(--bg);padding:8px 0}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:10}
+#views .over{outline:4px solid var(--sun)}
+.disc{cursor:grab;touch-action:none;user-select:none}
+.disc.cover{width:64px;height:64px;border-radius:6px;background-size:cover;background-position:center}
+.drag{position:relative;z-index:20;pointer-events:none}
+.disc{flex:none;width:44px;height:44px;border-radius:50%;background:radial-gradient(circle,var(--card) 0 3px,var(--sun) 4px 9px,#111 10px 14px,#333 15px,#111 16px)}
+.cd{background:radial-gradient(circle,var(--card) 0 6px,transparent 7px),conic-gradient(#bcd,#fff,#cbe,#bed,#bcd)}
+.info{flex:1;min-width:0;overflow-wrap:anywhere}
+small{display:block;color:var(--mute)}
+.acts{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:16px;width:min(94vw,480px)}
+label{display:block;font-size:.85rem;margin-bottom:8px}
+label input,label select{display:block;width:100%}
+:root{--bg:#fff5e9;--card:#fffdf9;--ink:#2a1238;--mute:#715b7c;--line:#ecd8c8;--acc:#c0245f;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#190b24;--card:#2a1639;--ink:#fff1e6;--mute:#c4adcf;--line:#4a2d5c;--acc:#ff6f9f;--on:#210c2d}}
+:root[data-theme="dark"]{--bg:#190b24;--card:#2a1639;--ink:#fff1e6;--mute:#c4adcf;--line:#4a2d5c;--acc:#ff6f9f;--on:#210c2d}
+header{position:relative;overflow:hidden;border-radius:24px;padding:24px 20px;margin-bottom:12px;color:#fff;background:linear-gradient(120deg,#3b1260,#a31f63 65%,#e4572e)}
+header::after{content:"";position:absolute;right:-50px;top:-30px;width:180px;height:180px;border-radius:50%;opacity:.85;background:radial-gradient(circle,#fff5e9 0 4px,#ffc83d 5px 30px,transparent 31px),repeating-radial-gradient(circle,#150a1d 0 3px,#35243f 4px 5px)}
+header h1,header p{position:relative;z-index:1;margin:0;max-width:70%;text-shadow:0 1px 6px #0009}
+header h1{font-size:2.6rem;line-height:1;margin-bottom:10px}
+button{border-radius:99px;transition:transform .1s}
+button:active{transform:scale(.96)}
+input,select{border-radius:14px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#views button{border-width:2px;border-bottom-width:5px;border-radius:16px;padding:10px 4px}
+#views [data-v="Collection"]{border-color:#7b4fd0}
+#views [data-v="Soirée"]{border-color:#e0447c}
+#views [data-v="À vendre"]{border-color:#14917f}
+#views [data-v="Souhaités"]{border-color:#e69a00}
+#views .on{color:#fff;background:#6537b8}
+#views [data-v="Soirée"].on{background:#b92560}
+#views [data-v="À vendre"].on{background:#0d7264}
+#views [data-v="Souhaités"].on{background:#ffc83d;color:#2a1238}
+#add{background:linear-gradient(90deg,#a31f63,#c9431f);color:#fff;border:0;min-height:52px}
+li{border-radius:20px;border:1px solid var(--line);box-shadow:0 6px 18px #3b12601a}
+li strong{font-size:1.15rem;font-weight:800}
+.acts button,.acts select{font-size:.85rem;min-height:40px;max-width:100%}
+dialog{border-radius:24px;padding:20px}
+dialog::backdrop{background:#150a1dbb}
+@media(prefers-reduced-motion:reduce){button{transition:none}}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Mes disques</h1><p id="stats"></p></header>
+<div class="row" id="views"></div>
+<div class="row" id="tabs"></div>
+<div class="row" id="subs"></div>
+<div class="row"><input id="newsub" maxlength="40" placeholder="Nouvelle sous-catégorie" aria-label="Nouvelle sous-catégorie"><button type="button" id="addsub">Ajouter la sous-catégorie</button></div>
+<div class="row"><input id="q" type="search" placeholder="Artiste, titre, morceau…" aria-label="Rechercher"></div>
+<div class="row"><select id="genre" aria-label="Genre"></select><input id="min" type="number" placeholder="BPM min"><input id="max" type="number" placeholder="BPM max"></div>
+<div class="row"><button class="main" id="add">Ajouter un disque</button><button id="csv" hidden>Exporter (CSV)</button><button type="button" id="bak">Sauvegarder</button></div><div class="row"><label>Restaurer une sauvegarde<input id="imp" type="file" accept=".json"></label></div>
+<p id="msg" role="status">Chargement…</p>
+<ul id="list"></ul>
+</main>
+<dialog id="dlg"><form id="f" method="dialog">
+<label id="photoL">Photo de la pochette<input id="photo" type="file" accept="image/*"></label>
+<p id="pmsg" role="status"></p>
+<input type="hidden" name="img">
+<label>Format<select name="format"><option>Vinyle</option><option>CD</option></select></label>
+<label>Artiste<input name="artiste" required></label>
+<label>Titre<input name="titre" required></label>
+<label>Genre<input name="genre"></label>
+<div class="row"><label>BPM<input name="bpm" type="number" min="0"></label><label>Année<input name="annee" type="number"></label></div>
+<label>Morceaux qui marchent en soirée<input name="morceaux" placeholder="A1, piste 3…"></label>
+<label>Rangement<input name="place" placeholder="Bac 2, étagère salon…"></label>
+<label>État<select name="etat"><option value="">Non précisé</option><option>Neuf</option><option>Très bon</option><option>Bon</option><option>Moyen</option><option>Abîmé</option></select></label>
+<label>Référence (au dos ou sur le macaron)<input name="ref"></label>
+<p><a id="dg" target="_blank" rel="noopener" style="color:var(--acc)">Chercher la cote sur Discogs</a></p>
+<div class="row"><label>Cote basse (€)<input name="cote" type="number" min="0" step="0.01"></label><label>Cote haute (€)<input name="coteMax" type="number" min="0" step="0.01"></label></div>
+<label>Prix de vente souhaité (€)<input name="prix" type="number" min="0" step="0.5"></label>
+<div class="row"><button class="main">Enregistrer</button><button type="button" id="cancel">Annuler</button><button type="button" id="del">Supprimer</button></div>
+</form></dialog>
+<script>
+const $=s=>document.querySelector(s), f=$('#f'), KEY='mes-disques';
+let items=[], tab='Tous', view='Collection', editing=null, col=null, ready=false, dl=null;
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+const btn=(txt,fn,on)=>{const b=el('button',txt,on?'on':'');b.type='button';b.onclick=fn;return b};
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+
+const FIELD={'Collection':'sousCol','Soirée':'sousSoiree','À vendre':'sousVente','Souhaités':'sousSouhait'};
+let cats={}, sub='', askDel=false;
+const subList=()=>[...new Set([...(cats[FIELD[view]]||[]),...items.map(d=>d[FIELD[view]]).filter(Boolean)])].sort((a,b)=>a.localeCompare(b));
+async function saveCats(){
+  try{if(col)await col.doc('_cats').set(cats);else localStorage.setItem(KEY+'-cats',JSON.stringify(cats))}
+  catch(e){$('#msg').textContent='Sous-catégorie non enregistrée. Réessayez.'}
+}
+function renderSubs(){
+  const list=subList();if(sub&&!list.includes(sub))sub='';
+  $('#subs').replaceChildren(...['',...list].map(s=>btn(s||'Toutes',()=>{sub=s;askDel=false;render()},s===sub)));
+  if(sub)$('#subs').append(btn(askDel?'Confirmer la suppression':'Supprimer « '+sub+' »',async()=>{
+    if(!askDel){askDel=true;render();return}
+    const k=FIELD[view], old=sub;sub='';askDel=false;
+    cats={...cats,[k]:(cats[k]||[]).filter(x=>x!==old)};await saveCats();
+    for(const d of items.filter(d=>d[k]===old))await save({...d,[k]:''});
+    render();
+  }));
+}
+$('#addsub').onclick=async()=>{
+  const name=$('#newsub').value.trim(), k=FIELD[view];
+  if(!ready||!name)return;
+  if(!subList().includes(name))cats={...cats,[k]:[...(cats[k]||[]),name]};
+  $('#newsub').value='';sub=name;await saveCats();render();
+};
+function render(){
+  renderSubs();
+  const n=k=>items.filter(d=>!d.souhait&&k(d)).length;
+  if(view!=='Soirée'&&tab==='Tous')tab='Vinyle';
+  $('#stats').textContent=`${n(d=>d.format==='Vinyle')} vinyle(s), ${n(d=>d.format==='CD')} CD, ${n(d=>d.vente)} à vendre pour ${items.filter(d=>d.vente).reduce((a,d)=>a+(+d.prix||0),0)} €`;
+  const inView=d=>view==='Souhaités'?d.souhait:!d.souhait&&(view==='Soirée'?d.soiree:view==='À vendre'?d.vente:!d.vente);
+  $('#tabs').replaceChildren(...(view==='Soirée'?['Tous','Vinyle','CD']:['Vinyle','CD']).map(t=>btn(t+' ('+items.filter(d=>inView(d)&&(t==='Tous'||d.format===t)).length+')',()=>{tab=t;render()},t===tab)));
+  $('#views').replaceChildren(...['Collection','Soirée','À vendre','Souhaités'].map(t=>{const b=btn(t,()=>{view=t;sub='';askDel=false;render()},t===view);b.dataset.v=t;return b}));
+  const g=$('#genre'), cur=g.value;
+  g.replaceChildren(new Option('Tous les genres',''),...[...new Set(items.map(d=>d.genre).filter(Boolean))].sort().map(x=>new Option(x,x)));
+  g.value=cur;
+  const q=norm($('#q').value), min=+$('#min').value, max=+$('#max').value;
+  const shown=items.filter(d=>(tab==='Tous'||d.format===tab)&&inView(d)&&(!sub||d[FIELD[view]]===sub)
+    &&(!g.value||d.genre===g.value)&&(!min||+d.bpm>=min)&&(!max||(d.bpm&&+d.bpm<=max))
+    &&norm([d.artiste,d.titre,d.morceaux,d.genre,d.place].join(' ')).includes(q))
+    .sort((a,b)=>norm(a.artiste+a.titre).localeCompare(norm(b.artiste+b.titre)));
+  $('#list').replaceChildren(...shown.map(d=>{
+    const li=el('li'), info=el('div',null,'info'), acts=el('div',null,'acts');
+    info.append(el('strong',d.titre),el('div',d.artiste),
+      el('small',[d.format,d.genre,d.bpm&&d.bpm+' BPM',d.annee,d.place,d.etat,(d.cote||d.coteMax)&&'cote '+(d.cote&&d.coteMax?'de '+Math.min(d.cote,d.coteMax)+' à '+Math.max(d.cote,d.coteMax):d.cote||d.coteMax)+' €',d.vente&&d.prix&&d.prix+' €'].filter(Boolean).join(', ')));
+    if(d.morceaux)info.append(el('small','À jouer : '+d.morceaux));
+    if(d.souhait)acts.append(btn('Je l’ai acquis',()=>save({...d,souhait:false})),btn('Modifier',()=>open(d)));
+    else acts.append(btn(d.soiree?'Retirer de la soirée':'Copier en soirée',()=>save({...d,soiree:!d.soiree}),d.soiree),btn(d.vente?'Remettre en collection':'Mettre à vendre',()=>save({...d,vente:!d.vente})),btn('Modifier',()=>open(d)));
+    const sel=el('select');sel.setAttribute('aria-label','Sous-catégorie');
+    sel.append(new Option('Sans sous-catégorie',''),...subList().map(s=>new Option(s,s)));
+    sel.value=d[FIELD[view]]||'';sel.onchange=()=>save({...d,[FIELD[view]]:sel.value});
+    acts.append(sel);info.append(acts);
+    const grip=el('span',null,'disc'+(d.format==='CD'?' cd':''));grip.title='Faire glisser vers une catégorie';drag(grip,li,d);
+    if(d.img?.startsWith('data:image/')){grip.className='disc cover';grip.style.backgroundImage=`url("${d.img}")`}
+    li.append(grip,info);
+    return li}));
+  if(ready)$('#msg').textContent=shown.length?'':items.length?'Aucun disque ne correspond. Changez la recherche ou les filtres.':'Votre collection est vide. Ajoutez votre premier disque.';
+}
+function drop(d,to){
+  if(to===view)return;
+  if(view==='Souhaités'){if(to==='Collection')save({...d,souhait:false});else $('#msg').textContent='Glissez d’abord ce disque dans Collection.';return}
+  if(to==='Souhaités'){$('#msg').textContent='Ce disque est déjà à vous. Pour en chercher un autre, ajoutez-le dans Souhaités.';return}
+  if(to==='Soirée')save({...d,soiree:true});
+  else if(view==='Soirée')save({...d,soiree:false});
+  else save({...d,vente:to==='À vendre'});
+}
+function drag(grip,li,d){
+  const target=e=>document.elementFromPoint(e.clientX,e.clientY)?.closest('#views button');
+  const clear=()=>document.querySelectorAll('#views button').forEach(b=>b.classList.remove('over'));
+  grip.onpointerdown=e=>{
+    if(e.button)return;
+    e.preventDefault();grip.setPointerCapture(e.pointerId);
+    const x=e.clientX,y=e.clientY;
+    const end=()=>{grip.onpointermove=grip.onpointerup=grip.onpointercancel=null;li.classList.remove('drag');li.style.transform='';clear()};
+    grip.onpointermove=m=>{li.classList.add('drag');li.style.transform=`translate(${m.clientX-x}px,${m.clientY-y}px)`;clear();target(m)?.classList.add('over')};
+    grip.onpointerup=u=>{const t=target(u);end();if(t)drop(d,t.dataset.v)};
+    grip.onpointercancel=end;
+  };
+}
+function idb(mode,fn){return new Promise((ok,ko)=>{
+  const o=indexedDB.open('mes-disques',1);
+  o.onupgradeneeded=()=>o.result.createObjectStore('s');
+  o.onerror=()=>ko(o.error);
+  o.onsuccess=()=>{const t=o.result.transaction('s',mode), r=fn(t.objectStore('s'));t.oncomplete=()=>{o.result.close();ok(r.result)};t.onabort=()=>ko(t.error)};
+})}
+function local(){idb('readwrite',s=>s.put(items,'items')).catch(()=>{$('#msg').textContent='Impossible d’enregistrer sur cet appareil.'})}
+async function save(d){
+  if(!ready)return;
+  if(col){const {id,...data}=d;try{await col.doc(id).set(data)}catch(e){$('#msg').textContent='Enregistrement impossible. Vérifiez la connexion et réessayez.'}return}
+  items=[...items.filter(x=>x.id!==d.id),d];local();render();
+}
+function open(d){
+  if(!ready)return;
+  editing=d;f.reset();f.elements.img.value='';opened++;
+  if(d)for(const e of f.elements)if(e.name)e.value=d[e.name]??'';
+  if(!d&&tab!=='Tous')f.elements.format.value=tab;
+  const del=$('#del');del.hidden=!d;del.textContent='Supprimer';del.dataset.ok='';
+  $('#pmsg').textContent='';$('#photo').value='';link();
+  $('#dlg').showModal();
+}
+const dgUrl=d=>'https://www.discogs.com/fr/search/?type=release&q='+encodeURIComponent(d.ref?d.ref:[d.artiste,d.titre].filter(Boolean).join(' '));
+function link(){$('#dg').href=dgUrl(Object.fromEntries(new FormData(f)))}
+f.oninput=link;
+let opened=0;
+async function setCover(file){
+  const n=opened;
+  try{
+    const b=await createImageBitmap(file), r=Math.min(1,240/Math.max(b.width,b.height)), c=document.createElement('canvas');
+    c.width=Math.round(b.width*r);c.height=Math.round(b.height*r);
+    c.getContext('2d').drawImage(b,0,0,c.width,c.height);
+    if(n===opened){f.elements.img.value=c.toDataURL('image/jpeg',0.75);$('#pmsg').textContent='Image ajoutée. Enregistrez la fiche.'}
+  }catch(e){$('#pmsg').textContent='Image illisible. Essayez une autre photo.'}
+}
+let ai=null;
+$('#photo').onchange=async e=>{
+  const file=e.target.files[0];if(!file)return;
+  await setCover(file);
+  if(!ai)return;
+  const m=$('#pmsg'), target=editing;m.textContent='Lecture de la photo…';
+  try{
+    const r=await ai.json('Identifie ce disque d’après la photo. Réponds uniquement en JSON : {"artiste":"","titre":"","genre":"","annee":"","ref":""}. ref = numéro de catalogue seulement s’il est lisible. Laisse vide ce dont tu n’es pas sûr.',{images:[file]});
+    if(editing!==target||e.target.files[0]!==file)return;
+    for(const k of ['artiste','titre','genre','annee','ref'])if(r?.[k]&&!f.elements[k].value)f.elements[k].value=r[k];
+    link();m.textContent='Vérifiez les champs avant d’enregistrer.';
+  }catch(x){m.textContent='Photo non reconnue. Saisissez les informations à la main.'}
+};
+f.onsubmit=()=>save({souhait:view==='Souhaités',soiree:view==='Soirée',vente:view==='À vendre',...(sub?{[FIELD[view]]:sub}:{}),...editing,...Object.fromEntries(new FormData(f)),id:editing?.id||'d'+Date.now()+Math.random().toString(36).slice(2,6)});
+$('#add').onclick=()=>open(null);
+$('#cancel').onclick=()=>$('#dlg').close();
+$('#del').onclick=async e=>{
+  const b=e.target;if(!b.dataset.ok){b.dataset.ok=1;b.textContent='Confirmer la suppression';return}
+  const id=editing.id;$('#dlg').close();
+  if(col){try{await col.doc(id).delete()}catch(x){$('#msg').textContent='Suppression impossible. Réessayez.'}}
+  else{items=items.filter(x=>x.id!==id);local();render()}
+};
+for(const s of ['#q','#genre','#min','#max'])$(s).oninput=render;
+$('#csv').onclick=async()=>{
+  const k=['format','artiste','titre','ref','cote','coteMax','genre','bpm','annee','morceaux','place','etat','prix','vente','sousCol','sousVente','soiree','sousSoiree','souhait','sousSouhait'];
+  const cell=v=>{let s=String(v??'');if(/^[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+  const data='\ufeff'+[k,...items.map(d=>k.map(x=>d[x]))].map(r=>r.map(cell).join(';')).join('\n');
+  try{await dl.save({filename:'mes-disques.csv',data})}catch(e){}
+};
+async function useLocal(){
+  try{items=await idb('readonly',s=>s.get('items'))||[]}catch(e){$('#msg').textContent='Lecture impossible. Fermez puis rouvrez l’application.';return}
+  try{cats=JSON.parse(localStorage.getItem(KEY+'-cats'))||{}}catch(e){}
+  ready=true;render();
+  navigator.storage?.persist?.();
+}
+function down(name,text){const a=el('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()}
+dl={save:async o=>down(o.filename,o.data)};$('#csv').hidden=false;
+$('#bak').onclick=()=>{if(ready)down('disques-sauvegarde.json',JSON.stringify({items,cats}))};
+$('#imp').onchange=async e=>{
+  const file=e.target.files[0];if(!file||!ready)return;
+  try{
+    const j=JSON.parse(await file.text());
+    if(!Array.isArray(j.items))throw 0;
+    const m=new Map(items.map(d=>[d.id,d]));j.items.forEach(d=>m.set(d.id,d));
+    items=[...m.values()];cats={...cats,...j.cats};local();await saveCats();render();
+  }catch(x){$('#msg').textContent='Fichier de sauvegarde illisible.'}
+  e.target.value='';
+};
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{
+  render();
+  if(!window.claude){useLocal();return}
+  claude.use('sample').then(async x=>{if(x&&(await x.limits()).images){ai=x}});
+  claude.use('downloads').then(x=>{dl=x;$('#csv').hidden=!x});
+  const db=await claude.use('db'), user=await claude.use('user'), uid=db&&user&&await user.id();
+  if(!uid){useLocal();return}
+  col=db.collection('data/users/'+uid);
+  col.onSnapshot(s=>{cats=s.docs.find(x=>x.id==='_cats')?.data()||{};items=s.docs.filter(x=>x.id!=='_cats').map(x=>({...x.data(),id:x.id}));ready=true;render()},
+    ()=>{$('#msg').textContent='Chargement impossible. Vérifiez la connexion et rouvrez la page.'});
+})();
+</script>
+</body>
+</html>
