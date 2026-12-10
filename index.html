@@ -104,6 +104,10 @@ dialog::backdrop{background:#0c1522bb}
 <dialog id="dlg"><form id="f" method="dialog">
 <label id="photoL">Photo de la pochette<input id="photo" type="file" accept="image/*"></label>
 <p id="pmsg" role="status"></p>
+<label id="catL">Ranger dans<select name="cat"><option>Collection</option><option>Soirée</option><option>À vendre</option><option>Souhaités</option></select></label>
+<label>Lien Deezer, code-barres ou référence<input id="smart" placeholder="Collez un lien, un code-barres ou une référence"></label>
+<div class="row"><button type="button" id="auto">Remplir automatiquement</button></div>
+<p id="amsg" role="status"></p><div id="ares"></div>
 <input type="hidden" name="img">
 <label>Format<select name="format"><option>Vinyle</option><option>CD</option></select></label>
 <label>Artiste<input name="artiste" required></label>
@@ -222,7 +226,7 @@ async function save(d){
 }
 function open(d){
   if(!ready)return;
-  editing=d;f.reset();f.elements.img.value='';opened++;
+  editing=d;f.reset();f.elements.img.value='';opened++;f.elements.cat.value=view;$('#catL').hidden=!!d;$('#smart').value='';$('#amsg').textContent='';$('#ares').replaceChildren();
   if(d)for(const e of f.elements)if(e.name)e.value=d[e.name]??'';
   if(!d&&tab!=='Tous')f.elements.format.value=tab;
   const del=$('#del');del.hidden=!d;del.textContent='Supprimer';del.dataset.ok='';
@@ -255,7 +259,7 @@ $('#photo').onchange=async e=>{
     link();m.textContent='Vérifiez les champs avant d’enregistrer.';
   }catch(x){m.textContent='Photo non reconnue. Saisissez les informations à la main.'}
 };
-f.onsubmit=()=>save({souhait:view==='Souhaités',soiree:view==='Soirée',vente:view==='À vendre',...(sub?{[FIELD[view]]:sub}:{}),...editing,...Object.fromEntries(new FormData(f)),id:editing?.id||'d'+Date.now()+Math.random().toString(36).slice(2,6)});
+f.onsubmit=()=>save({...flags(),...(sub&&(editing||f.elements.cat.value===view)?{[FIELD[view]]:sub}:{}),...editing,...formData(),id:editing?.id||'d'+Date.now()+Math.random().toString(36).slice(2,6)});
 $('#add').onclick=()=>open(null);
 $('#cancel').onclick=()=>$('#dlg').close();
 $('#del').onclick=async e=>{
@@ -306,6 +310,61 @@ async function deezerGo(d,a){
   }catch(e){location.href=a.href}
   a.textContent=old;
 }
+function flags(){const c=editing?view:f.elements.cat.value;return{souhait:c==='Souhaités',soiree:c==='Soirée',vente:c==='À vendre'}}
+function formData(){const v=Object.fromEntries(new FormData(f));delete v.cat;return v}
+const deezerId=s=>(String(s).match(/deezer\.com\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?album\/(\d+)/i)||[])[1];
+const fromDeezer=a=>({dz:a.id,artiste:a.artist?.name,titre:a.title,annee:(a.release_date||'').slice(0,4),genre:a.genres?.data?.[0]?.name,ref:a.upc,img:a.cover_xl||a.cover_big||a.cover_medium});
+const fromMB=r=>{const fm=(r.media||[]).map(x=>x.format||'').join(' '),li=r['label-info']?.[0];
+  return{artiste:(r['artist-credit']||[]).map(c=>(c.name||'')+(c.joinphrase||'')).join('').trim(),titre:r.title,annee:(r.date||'').slice(0,4),
+    ref:r.barcode||li?.['catalog-number'],format:/vinyl/i.test(fm)?'Vinyle':/\bCD\b/i.test(fm)?'CD':'',img:'https://coverartarchive.org/release/'+r.id+'/front-250'}};
+async function mb(q){const r=await fetch('https://musicbrainz.org/ws/2/release/?fmt=json&limit=6&query='+encodeURIComponent(q));if(!r.ok)throw 0;return(await r.json()).releases||[]}
+function loadCover(url){
+  const n=opened, im=new Image();im.crossOrigin='anonymous';
+  im.onload=()=>{try{
+    const r=Math.min(1,240/Math.max(im.width,im.height)),c=document.createElement('canvas');
+    c.width=Math.round(im.width*r);c.height=Math.round(im.height*r);c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    if(n===opened&&!f.elements.img.value)f.elements.img.value=c.toDataURL('image/jpeg',0.75);
+  }catch(e){}};
+  im.src=url;
+}
+async function apply(x){
+  if(x.dz){try{const a=await jsonp('https://api.deezer.com/album/'+x.dz+'?l=1');if(a&&!a.error)x={...x,...Object.fromEntries(Object.entries(fromDeezer(a)).filter(([k,v])=>v))}}catch(e){}}
+  for(const k of ['artiste','titre','annee','genre','ref'])if(x[k]&&!f.elements[k].value)f.elements[k].value=x[k];
+  if(x.format)f.elements.format.value=x.format;
+  if(x.img)loadCover(x.img);
+  link();$('#ares').replaceChildren();
+  $('#amsg').textContent='Informations ajoutées. Vérifiez la fiche avant d’enregistrer.';
+}
+$('#auto').onclick=async()=>{
+  const m=$('#amsg'),box=$('#ares'),v=formData(),q=$('#smart').value.trim()||v.ref||'';
+  box.replaceChildren();
+  if(/link\.deezer\.com/i.test(q)){m.textContent='Ce lien court n’est pas lisible. Ouvrez-le dans le navigateur, copiez l’adresse qui contient /album/ et collez-la ici.';return}
+  m.textContent='Recherche…';
+  try{
+    let list=[];const id=deezerId(q),code=q.replace(/[\s-]/g,'');
+    if(id){const a=await jsonp('https://api.deezer.com/album/'+id+'?l=1');if(a&&!a.error)list=[fromDeezer(a)]}
+    else if(/^\d{8,14}$/.test(code)){
+      try{const a=await jsonp('https://api.deezer.com/album/upc:'+code+'?l=1');if(a&&!a.error)list=[fromDeezer(a)]}catch(e){}
+      if(!list.length)list=(await mb('barcode:'+code)).map(fromMB);
+    }else if(q)list=(await mb('catno:"'+q.replace(/"/g,'')+'"')).map(fromMB);
+    if(!list.length&&v.artiste&&v.titre){
+      const a=await jsonp('https://api.deezer.com/search/album?limit=6&q='+encodeURIComponent((v.artiste+' '+v.titre).replace(/"/g,' ')));
+      list=(a.data||[]).map(fromDeezer);
+    }
+    if(!list.length){m.textContent='Rien trouvé. Vérifiez le numéro ou saisissez l’artiste et le titre.';return}
+    if(list.length===1){apply(list[0]);return}
+    m.textContent='Choisissez le bon disque :';
+    box.replaceChildren(...list.slice(0,6).map(x=>btn([x.artiste,x.titre,x.annee,x.format,x.ref].filter(Boolean).join(', '),()=>apply(x))));
+  }catch(e){m.textContent='Recherche impossible pour le moment. Vérifiez la connexion.'}
+};
+(async()=>{
+  const p=new URLSearchParams(location.search),t=['url','text','title'].map(k=>p.get(k)).filter(Boolean).join(' ');
+  if(!t)return;
+  for(let i=0;i<50&&!ready;i++)await new Promise(r=>setTimeout(r,100));
+  if(!ready)return;
+  history.replaceState(null,'',location.pathname);
+  open(null);$('#smart').value=t.match(/https?:\/\/\S+/)?.[0]||t;$('#auto').click();
+})();
 function down(name,text){const a=el('a');a.href=URL.createObjectURL(new Blob([text]));a.download=name;a.click()}
 dl={save:async o=>down(o.filename,o.data)};$('#csv').hidden=false;
 $('#bak').onclick=()=>{if(ready)down('disques-sauvegarde.json',JSON.stringify({items,cats}))};
